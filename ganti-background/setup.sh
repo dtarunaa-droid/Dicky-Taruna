@@ -13,7 +13,7 @@ clone() {  # clone <url> <dir> <commit>
   fi
 }
 fetch() {  # fetch <url> <dest>
-  [ -s "$2" ] || { mkdir -p "$(dirname "$2")"; curl -sSL --fail --retry 3 -o "$2.part" "$1" && mv "$2.part" "$2"; }
+  [ -s "$2" ] || { mkdir -p "$(dirname "$2")"; curl -sSL --fail --retry 5 --retry-all-errors --retry-delay 3 -C - -o "$2.part" "$1" && mv "$2.part" "$2"; }
 }
 
 echo "[1/5] Clone repo"
