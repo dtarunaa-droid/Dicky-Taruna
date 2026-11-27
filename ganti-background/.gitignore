@@ -1,0 +1,7 @@
+# dipasang ulang oleh setup.sh
+RobustVideoMatting/
+MatAnyone/
+IC-Light/
+venv/
+output/
+__pycache__/

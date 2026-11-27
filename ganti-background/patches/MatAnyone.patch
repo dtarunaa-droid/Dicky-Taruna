@@ -1,0 +1,62 @@
+diff --git a/matanyone/model/big_modules.py b/matanyone/model/big_modules.py
+index 1562001..0f8550b 100644
+--- a/matanyone/model/big_modules.py
++++ b/matanyone/model/big_modules.py
+@@ -55,7 +55,7 @@ class PixelEncoder(nn.Module):
+         self.is_resnet = 'resnet' in model_cfg.pixel_encoder.type
+         # if model_cfg.pretrained_resnet is set in the model_cfg we get the value
+         # else default to True
+-        is_pretrained_resnet = getattr(model_cfg,"pretrained_resnet",True)
++        is_pretrained_resnet = getattr(model_cfg,"pretrained_resnet",False)
+         if self.is_resnet:
+             if model_cfg.pixel_encoder.type == 'resnet18':
+                 network = resnet.resnet18(pretrained=is_pretrained_resnet)
+@@ -134,7 +134,7 @@ class MaskEncoder(nn.Module):
+ 
+         # if model_cfg.pretrained_resnet is set in the model_cfg we get the value
+         # else default to True
+-        is_pretrained_resnet = getattr(model_cfg,"pretrained_resnet",True)
++        is_pretrained_resnet = getattr(model_cfg,"pretrained_resnet",False)
+         if model_cfg.mask_encoder.type == 'resnet18':
+             network = resnet.resnet18(pretrained=is_pretrained_resnet, extra_dim=extra_dim)
+         elif model_cfg.mask_encoder.type == 'resnet50':
+diff --git a/matanyone/model/utils/resnet.py b/matanyone/model/utils/resnet.py
+index 44886ee..f03ddd2 100644
+--- a/matanyone/model/utils/resnet.py
++++ b/matanyone/model/utils/resnet.py
+@@ -165,14 +165,14 @@ class ResNet(nn.Module):
+         return nn.Sequential(*layers)
+ 
+ 
+-def resnet18(pretrained=True, extra_dim=0):
++def resnet18(pretrained=False, extra_dim=0):
+     model = ResNet(BasicBlock, [2, 2, 2, 2], extra_dim)
+     if pretrained:
+         load_weights_add_extra_dim(model, model_zoo.load_url(model_urls['resnet18']), extra_dim)
+     return model
+ 
+ 
+-def resnet50(pretrained=True, extra_dim=0):
++def resnet50(pretrained=False, extra_dim=0):
+     model = ResNet(Bottleneck, [3, 4, 6, 3], extra_dim)
+     if pretrained:
+         load_weights_add_extra_dim(model, model_zoo.load_url(model_urls['resnet50']), extra_dim)
+diff --git a/matanyone/utils/inference_utils.py b/matanyone/utils/inference_utils.py
+index c5bb6a0..b733eb7 100644
+--- a/matanyone/utils/inference_utils.py
++++ b/matanyone/utils/inference_utils.py
+@@ -12,8 +12,12 @@ VIDEO_EXTENSIONS = ('.mp4', '.mov', '.avi', '.MP4', '.MOV', '.AVI')
+ def read_frame_from_videos(frame_root):
+     if frame_root.endswith(VIDEO_EXTENSIONS):  # Video file path
+         video_name = os.path.basename(frame_root)[:-4]
+-        frames, _, info = torchvision.io.read_video(filename=frame_root, pts_unit='sec', output_format='TCHW') # RGB
+-        fps = info['video_fps']
++        import av
++        with av.open(frame_root) as c:
++            st = c.streams.video[0]
++            fps = float(st.average_rate) if st.average_rate else 24
++            frames = [f.to_ndarray(format='rgb24') for f in c.decode(st)]
++        frames = torch.from_numpy(np.stack(frames)).permute(0, 3, 1, 2).contiguous()  # TCHW uint8 RGB
+     else:
+         video_name = os.path.basename(frame_root)
+         frames = []

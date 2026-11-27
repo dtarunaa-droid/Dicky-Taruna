@@ -1,0 +1,33 @@
+diff --git a/inference_utils.py b/inference_utils.py
+index d651dc0..0d96ead 100644
+--- a/inference_utils.py
++++ b/inference_utils.py
+@@ -1,4 +1,5 @@
+ import av
++from fractions import Fraction
+ import os
+ import pims
+ import numpy as np
+@@ -29,16 +30,18 @@ class VideoReader(Dataset):
+ 
+ 
+ class VideoWriter:
+-    def __init__(self, path, frame_rate, bit_rate=1000000):
++    def __init__(self, path, frame_rate, bit_rate=8000000):
+         self.container = av.open(path, mode='w')
+-        self.stream = self.container.add_stream('h264', rate=f'{frame_rate:.4f}')
++        self.stream = self.container.add_stream('h264', rate=Fraction(frame_rate).limit_denominator(1001))
+         self.stream.pix_fmt = 'yuv420p'
+         self.stream.bit_rate = bit_rate
+     
+     def write(self, frames):
+         # frames: [T, C, H, W]
+-        self.stream.width = frames.size(3)
+-        self.stream.height = frames.size(2)
++        if not getattr(self, '_sized', False):
++            self.stream.width = frames.size(3)
++            self.stream.height = frames.size(2)
++            self._sized = True
+         if frames.size(1) == 1:
+             frames = frames.repeat(1, 3, 1, 1) # convert grayscale to RGB
+         frames = frames.mul(255).byte().cpu().permute(0, 2, 3, 1).numpy()
