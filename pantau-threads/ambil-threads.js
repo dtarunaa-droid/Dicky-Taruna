@@ -2,7 +2,7 @@
 // Membaca halaman tag Threads publik (tanpa login) dengan Chromium lokal, gratis.
 const { chromium } = require('playwright');
 // Kata kunci prospek: postingan yang memuat salah satu kata ini ditandai prospek=true.
-const KATA_PROSPEK = /(vendor|cari|nyari|rekomendasi|rekomen|recommend|spill|nanya|tanya|butuh|looking for|help|suggest|drop your|ada yang tau|info dong)/i;
+const KATA_PROSPEK = /(vendor|wedding organi[sz]er|wedding planner|\bWO\b|\bWP\b|cari|nyari|rekomendasi|rekomen|recommend|spill|nanya|tanya|butuh|looking for|help|suggest|drop your|ada yang tau|info dong)/i;
 const TAGS = ['weddingjakarta','weddingtangerang','weddingbandung','weddingthreads',
   'Wedding Threads','Vendor Wedding','vendorwedding','weddingorganizer','persiapannikah','bridetobe'];
 (async () => {
@@ -35,6 +35,7 @@ const TAGS = ['weddingjakarta','weddingtangerang','weddingbandung','weddingthrea
         const m = x.teks.match(KATA_PROSPEK);
         x.prospek = !!m; x.kata_kunci = m ? m[1].toLowerCase() : null;
         x.sebut_vendor = /vendor/i.test(x.teks);
+        x.sebut_wo = /(\bWO\b|wedding organi[sz]er|wedding planner)/i.test(x.teks);
       }
     } catch (e) { out[tag] = { error: String(e) }; }
     await p.close();
